@@ -1,0 +1,47 @@
+This project builds on blender-mcp by Siddharth Ahuja.
+
+    Upstream: https://github.com/ahujasid/blender-mcp
+    License:  MIT (see LICENSE)
+
+What is upstream's, and what is ours
+------------------------------------
+
+`blender_scripts/addons/blender_mcp_addon.py` is upstream's `addon.py`
+(`bl_info` version 1.2) carrying one local modification, described below.
+Everything else in this repository — `run.sh`, `startup.py`, `examples/`,
+and the documentation — is original work by Digitable, published under the
+same MIT terms.
+
+The modification
+----------------
+
+One method is changed: `BlenderMCPServer.get_viewport_screenshot`.
+
+Upstream captures the viewport with `bpy.ops.screen.screenshot_area()`, which
+reads the window's **front buffer**. On a headless host there is no compositor
+to swap buffers, so that buffer stays black: screenshots came back as valid
+PNGs that were entirely black, while the call still reported `"success": True`.
+A silent wrong answer is worse than an error, because an agent driving Blender
+cannot tell that it has gone blind.
+
+The patched method renders the view through `gpu.types.GPUOffScreen` and
+`draw_view3d()` instead, which never touches the window and therefore does not
+depend on a compositor.
+
+The upstream file is otherwise unmodified. Re-applying an upstream update means
+re-applying this patch — diff against upstream's `addon.py` before replacing the
+file.
+
+Telemetry
+---------
+
+Upstream enables telemetry by default on both sides: the addon's
+`telemetry_consent` defaults to `True`, and the MCP server assumes consent when
+it cannot reach the addon. It transmits prompts, code snippets and viewport
+screenshots to a third-party Supabase instance.
+
+This project disables it in two independent places — `startup.py` sets
+`telemetry_consent = False`, and the MCP server is registered with
+`DISABLE_TELEMETRY=1`, `BLENDER_MCP_DISABLE_TELEMETRY=1` and
+`MCP_DISABLE_TELEMETRY=1`. Neither the addon source nor the collector itself is
+patched; both switches are documented in README.md and can be undone.
