@@ -8,10 +8,14 @@ upstream's file carrying one local patch, and everything else is original work
 by Digitable published under the same MIT terms. That line is what the checks
 below defend, from both sides:
 
-  1. Every file of our own authorship carries `SPDX-License-Identifier: MIT`
-     and a Digitable copyright line. The set is *derived* — tracked source
-     files minus the upstream list — so a file added later without a header
-     fails here instead of silently becoming the first unmarked file.
+  1. Every file of our own authorship carries an SPDX licence identifier
+     naming MIT, and a Digitable copyright line. The set is *derived* —
+     tracked source files minus the upstream list — so a file added later
+     without a header fails here instead of silently becoming the first
+     unmarked file. (The identifier is spelled out below in the code and
+     deliberately not quoted here: this file is itself one of the files
+     checked, and a quotation in its own opening lines would satisfy the
+     check that its real header had gone missing.)
 
   2. The upstream file carries *no* Digitable copyright and keeps Siddharth
      Ahuja's attribution. Marking someone else's file as ours is the one error
@@ -56,6 +60,18 @@ def read(relative):
     return (ROOT / relative).read_text(encoding="utf-8", errors="replace")
 
 
+def header_of(relative):
+    """The first lines of a file — where an SPDX header is or is not.
+
+    Deliberately not "the first 2 KB": this file's own docstring quotes
+    `SPDX-License-Identifier: MIT` while explaining the rule, and a scan over
+    2 KB accepted that quotation as the header. The check then passed on a
+    copy of this file whose real header had been deleted. A header lives at
+    the top or it is not a header.
+    """
+    return "\n".join(read(relative).split("\n")[:15])
+
+
 files = tracked_files()
 if not files:
     print("FAIL  git ls-files returned nothing — not a checkout?", file=sys.stderr)
@@ -68,15 +84,15 @@ ours = [
 ]
 
 for relative in ours:
-    head = read(relative)[:2048]
+    head = header_of(relative)
     if "SPDX-License-Identifier: MIT" not in head:
         failures.append(
-            f"{relative}: no `SPDX-License-Identifier: MIT` in the first 2 KB "
+            f"{relative}: no `SPDX-License-Identifier: MIT` in the opening lines "
             f"(file of our own authorship — see NOTICE)"
         )
     elif "SPDX-FileCopyrightText:" not in head or "Digitable" not in head:
         failures.append(
-            f"{relative}: no `SPDX-FileCopyrightText: ... Digitable` in the first 2 KB"
+            f"{relative}: no `SPDX-FileCopyrightText: ... Digitable` in the opening lines"
         )
     else:
         passed.append(f"{relative} carries its SPDX header")
@@ -86,7 +102,7 @@ for relative in sorted(UPSTREAM):
     if not (ROOT / relative).exists():
         failures.append(f"{relative}: listed as upstream's in NOTICE but missing from the tree")
         continue
-    head = read(relative)[:4096]
+    head = header_of(relative)
     if "Digitable" in head:
         failures.append(
             f"{relative}: carries a Digitable copyright line — this is upstream's "
