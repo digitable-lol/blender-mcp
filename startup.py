@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Digitable
+# SPDX-License-Identifier: MIT
 """Blender startup script for the MCP server.
 
 Runs inside a real (non-background) Blender launched on a virtual display.

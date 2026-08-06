@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Digitable
+# SPDX-License-Identifier: MIT
 """Procedural ceramic mug. Run inside Blender via the MCP execute_blender_code tool."""
 
 import math

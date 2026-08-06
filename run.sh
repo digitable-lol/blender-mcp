@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Digitable
+# SPDX-License-Identifier: MIT
 # Run Blender's GUI on a virtual display so the MCP addon's event loop ticks.
 set -uo pipefail
 

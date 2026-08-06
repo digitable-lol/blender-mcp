@@ -1,0 +1,21 @@
+# This repository is a fork: one file is upstream's, the rest is ours. The gate
+# below defends that line in both directions — our files must be marked, and
+# upstream's file must not be claimed. It runs on every push and pull request
+# because a wrong copyright claim cannot be withdrawn once published.
+name: licensing
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  licensing:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check licensing obligations
+        run: python3 scripts/check-licensing.py
