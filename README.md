@@ -41,6 +41,39 @@ BLENDER=/opt/blender-4.5.11-linux-x64/blender ./run.sh start
 Blender must be running before the agent's `blender` MCP tools will work — they
 talk to a socket server living *inside* Blender on `127.0.0.1:9876`.
 
+## Progressive modular assembly
+
+Hero characters should not be generated as one opaque prompt-to-mesh result.
+This fork ships `assembly.blender_runtime`, a FormGraph v1 runtime that lets an
+agent claim one dependency-ready module, build it in an isolated collection,
+tag every object, record polygon metrics, validate transforms, and commit render
+checkpoints. A failed hood, hand, or tail can then be rebuilt without deleting a
+passing rig or cloak.
+
+The intended remote topology keeps Blender's unauthenticated socket private:
+
+```text
+Digit -> ssh gpu -> blender-mcp -> 127.0.0.1:9876 -> Blender
+```
+
+From `execute_blender_code`:
+
+```python
+from assembly.blender_runtime import (
+    begin_module, complete_module, print_json, validate_module,
+)
+
+ctx = begin_module("/absolute/work/form-graph.json", "hood.rim")
+# Build only hood.rim objects. Keep references in `parts`.
+result = complete_module(ctx, parts)
+print_json(result)
+print_json(validate_module(ctx.manifest_path, ctx.module_id))
+```
+
+The manifest is the durable build record; the `.blend` file is not treated as
+proof by itself. Use Digit's `$blender-modular-assembly` skill for the FormGraph
+schema, recursive decomposition rules, and visual QA contract.
+
 ## Why it runs on a virtual display
 
 The upstream addon refuses to start under `blender -b`:
@@ -148,9 +181,12 @@ and run it inside Blender directly.
 ```
 run.sh                              launcher
 startup.py                          enables the addon, sets options, starts the server
+assembly/                           FormGraph protocol and Blender build runtime
 blender_scripts/addons/             project-local BLENDER_USER_SCRIPTS
   blender_mcp_addon.py              upstream addon + the screenshot patch
 examples/mug.py                     worked example
+examples/formgraph_smoke.py         two-module Blender integration test
+tests/                              pure-Python protocol tests
 docs/                               images used by this README
 output/                             renders and exports (generated, gitignored)
 .run/                               pidfile + blender.log (generated)
