@@ -8,10 +8,18 @@ commands via bpy.app.timers, which never tick without an event loop.
 """
 
 import os
+import sys
+from pathlib import Path
 
 import addon_utils
 import bpy
 from bpy.app.handlers import persistent
+
+ROOT = Path(__file__).resolve().parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from assembly import PROTOCOL_VERSION
 
 ADDON = "blender_mcp_addon"
 PORT = int(os.environ.get("BLENDERMCP_PORT", "9876"))
@@ -61,7 +69,8 @@ def main():
     print(f"STARTUP: polyhaven={scene.blendermcp_use_polyhaven} "
           f"telemetry={prefs.preferences.telemetry_consent} "
           f"running={getattr(server, 'running', False)} "
-          f"port={getattr(server, 'port', None)}", flush=True)
+          f"port={getattr(server, 'port', None)} "
+          f"assembly_protocol={PROTOCOL_VERSION}", flush=True)
 
 
 main()
