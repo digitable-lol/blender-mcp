@@ -50,6 +50,13 @@ tag every object, record polygon metrics, validate transforms, and commit render
 checkpoints. A failed hood, hand, or tail can then be rebuilt without deleting a
 passing rig or cloak.
 
+Protocol v2 also ships pure-Python `assembly.morphgraph` and
+`assembly.training_trace` layers. MorphGraph validates allowed directed form
+transitions, semantic module correspondence, common sockets, and weighted
+hybrid descriptors. Training traces preserve accepted and rejected compiler
+steps, metrics, defect codes, and artifacts so future planners and render
+rankers can train on evidence instead of silently self-labeling Blender output.
+
 The intended remote topology keeps Blender's unauthenticated socket private:
 
 ```text
@@ -68,6 +75,19 @@ ctx = begin_module("/absolute/work/form-graph.json", "hood.rim")
 result = complete_module(ctx, parts)
 print_json(result)
 print_json(validate_module(ctx.manifest_path, ctx.module_id))
+```
+
+The MorphGraph and trace helpers can be used inside or outside Blender:
+
+```python
+from assembly.morphgraph import approved_transition_path, resolve_hybrid_descriptor
+from assembly.training_trace import append_event, new_trace, save_trace
+
+route = approved_transition_path(morph_graph, "forge", "sentinel")
+hybrid = resolve_hybrid_descriptor(descriptor, allowed_forms={"forge", "sentinel"})
+trace = new_trace("forge-v2-001", "forge-v2", source_prompt)
+append_event(trace, "decomposition", "compile-formgraph", metrics={"modules": 49})
+save_trace("/absolute/work/traces/forge-v2-001.json", trace)
 ```
 
 The manifest is the durable build record; the `.blend` file is not treated as
@@ -181,7 +201,7 @@ and run it inside Blender directly.
 ```
 run.sh                              launcher
 startup.py                          enables the addon, sets options, starts the server
-assembly/                           FormGraph protocol and Blender build runtime
+assembly/                           FormGraph, MorphGraph, trace, and Blender runtimes
 blender_scripts/addons/             project-local BLENDER_USER_SCRIPTS
   blender_mcp_addon.py              upstream addon + the screenshot patch
 examples/mug.py                     worked example
